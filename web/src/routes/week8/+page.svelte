@@ -1,5 +1,6 @@
 <script lang="ts">
-/* global fetch, SubmitEvent */
+	/* global SubmitEvent */
+	import { createOrder } from '../../lib/api/week9OrdersClient';
 	import { products } from '../../lib/week8/mockCatalog';
 
 	let productId = $state('');
@@ -28,27 +29,22 @@
 		show('กำลังส่งคำสั่งซื้อ…');
 
 		try {
-			// 3) ส่งเฉพาะ productId กับ quantity
-			const response = await fetch('/api/week8/orders', {
-				method: 'POST',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ productId, quantity })
-			});
+			// 3) ให้ API client เป็นผู้ส่ง request
+			const result = await createOrder({ productId, quantity });
 
-			// 4) fetch ไม่ throw เมื่อได้ 422 หรือ 500 จึงต้องเช็กเอง
-			if (response.status === 422) {
-				show('ข้อมูลไม่ถูกต้อง กรุณาตรวจสอบสินค้าและจำนวน', true);
-			} else if (!response.ok) {
-				show('ระบบขัดข้อง กรุณาลองใหม่ภายหลัง', true);
-			} else {
-				const order = await response.json();
+			// 4) page เลือกข้อความตามผลที่ได้
+			if (result.kind === 'success') {
+				const { order } = result;
 				show(
 					`${order.productName} ${order.quantity} เล่ม รวม ${order.total.toLocaleString('th-TH')} บาท`
 				);
+			} else if (result.kind === 'network-error') {
+				show('เชื่อมต่อไม่ได้ กรุณาตรวจสอบเครือข่าย', true);
+			} else if (result.status === 422) {
+				show('ข้อมูลไม่ถูกต้อง กรุณาตรวจสอบสินค้าและจำนวน', true);
+			} else {
+				show('ระบบขัดข้อง กรุณาลองใหม่ภายหลัง', true);
 			}
-		} catch {
-			// 5) ไม่ได้รับ response ที่ใช้ได้
-			show('เชื่อมต่อไม่ได้ กรุณาตรวจสอบเครือข่าย', true);
 		} finally {
 			sending = false; // เปิดปุ่มกลับทุกกรณี
 		}
