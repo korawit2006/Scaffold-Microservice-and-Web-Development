@@ -26,7 +26,6 @@ const submitButton = (page: Page) => page.getByRole('button', { name: 'สั่
 test('shows pending, then the summary from the response', async ({ page }) => {
 	let release!: () => void;
 	const gate = new Promise<void>((resolve) => (release = resolve));
-	// กัก request ไว้ก่อน แล้วปล่อยต่อไปยัง mock จริง
 	await page.route(ROUTE, async (route) => {
 		await gate;
 		await route.continue();
